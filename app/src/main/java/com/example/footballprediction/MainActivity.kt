@@ -1,6 +1,8 @@
 package com.example.footballprediction
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -13,9 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -33,7 +37,7 @@ private val executor = Executors.newSingleThreadExecutor()
 private val DarkBackground = Color(0xFF081321)
 private val CardBackground = Color(0xFF142438)
 private val Green = Color(0xFF20D69B)
-private val White = Color(0xFFFFFFFF)
+private val White = Color.White
 private val Muted = Color(0xFF9EADBD)
 
 data class FootballMatch(
@@ -43,13 +47,14 @@ data class FootballMatch(
     val home: String,
     val away: String,
     val league: String,
-    val time: String
+    val time: String,
+    val homeCrest: String,
+    val awayCrest: String
 )
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             FootballApp()
         }
@@ -63,9 +68,11 @@ fun getData(url: String): JSONObject {
     connection.readTimeout = 15000
 
     return try {
-        JSONObject(connection.inputStream.bufferedReader().use {
-            it.readText()
-        })
+        JSONObject(
+            connection.inputStream.bufferedReader().use {
+                it.readText()
+            }
+        )
     } finally {
         connection.disconnect()
     }
@@ -111,7 +118,10 @@ fun loadMatches(): List<FootballMatch> {
                 home = homeTeam.optString("name"),
                 away = awayTeam.optString("name"),
                 league = competition?.optString("name") ?: "Football",
-                time = item.optString("utcDate").take(16).replace("T", " ")
+                time = item.optString("utcDate")
+                    .take(16).replace("T", " "),
+                homeCrest = homeTeam.optString("crest"),
+                awayCrest = awayTeam.optString("crest")
             )
         )
     }
@@ -119,12 +129,80 @@ fun loadMatches(): List<FootballMatch> {
     return result
 }
 
+// Soo dejinta logo-ga kooxda
+@Composable
+fun TeamCrest(url: String) {
+    val context = LocalContext.current
+    var loaded by remember(url) { mutableStateOf(false) }
+
+    val imageView = remember(url) {
+        ImageView(context).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+    }
+
+    LaunchedEffect(url) {
+        loaded = false
+
+        if (url.startsWith("https://")) {
+            executor.execute {
+                try {
+                    val connection =
+                        URL(url).openConnection() as HttpURLConnection
+
+                    connection.connectTimeout = 10000
+                    connection.readTimeout = 10000
+
+                    val bitmap = connection.inputStream.use {
+                        BitmapFactory.decodeStream(it)
+                    }
+
+                    connection.disconnect()
+
+                    if (bitmap != null) {
+                        imageView.post {
+                            imageView.setImageBitmap(bitmap)
+                            loaded = true
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Logo lama helin; meel bannaan ayaa muuqanaysa.
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier.size(48.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (loaded) {
+            AndroidView(
+                factory = { imageView },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                "—",
+                color = Muted,
+                fontSize = 20.sp
+            )
+        }
+    }
+}
+
 @Composable
 fun FootballApp() {
-    var matches by remember { mutableStateOf(emptyList<FootballMatch>()) }
+    var matches by remember {
+        mutableStateOf(emptyList<FootballMatch>())
+    }
+
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var predictions by remember { mutableStateOf(mapOf<Int, String>()) }
+
+    var predictions by remember {
+        mutableStateOf(mapOf<Int, String>())
+    }
 
     fun refresh() {
         loading = true
@@ -161,67 +239,38 @@ fun FootballApp() {
 
             Spacer(Modifier.height(22.dp))
 
-            // HEADER
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
+            // HEADER: Logo kubbadda lagama isticmaalin gudaha app-ka.
+            Column {
+                Text(
+                    "FOOTBALL",
+                    color = White,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                Text(
+                    "PREDICTIONS",
                     color = Green,
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("⚽", fontSize = 29.sp)
-                    }
-                }
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 4.sp
+                )
 
-                Spacer(Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "FOOTBALL",
-                        color = White,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        "PREDICTIONS",
-                        color = Green,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 3.sp
-                    )
-                }
-
-                Surface(
-                    color = Color(0xFF193D39),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Text(
-                        "● LIVE",
-                        color = Green,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        )
-                    )
-                }
+                Text(
+                    "Football statistics & predictions",
+                    color = Muted,
+                    fontSize = 12.sp
+                )
             }
 
             Spacer(Modifier.height(24.dp))
 
-            // MATCHES TITLE
             Text(
                 "Kulamada Kubadda",
                 color = White,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
-
-            Spacer(Modifier.height(4.dp))
 
             Text(
                 "Kulamada maanta iyo maalmaha soo socda",
@@ -231,7 +280,6 @@ fun FootballApp() {
 
             Spacer(Modifier.height(16.dp))
 
-            // REFRESH BUTTON
             Button(
                 onClick = { refresh() },
                 enabled = !loading,
@@ -246,13 +294,12 @@ fun FootballApp() {
             ) {
                 Text(
                     if (loading) "Xogta waa la soo qaadayaa..."
-                    else "↻  CUSBOONAYSII KULAMADA",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    else "CUSBOONAYSII KULAMADA",
+                    fontWeight = FontWeight.Bold
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (loading) {
                 LinearProgressIndicator(
@@ -267,40 +314,19 @@ fun FootballApp() {
             if (error.isNotEmpty()) {
                 Text(
                     error,
-                    color = Color(0xFFFF7777),
+                    color = Color.Red,
                     modifier = Modifier.padding(vertical = 12.dp)
                 )
             }
 
             if (!loading && matches.isEmpty() && error.isEmpty()) {
-                Surface(
-                    color = CardBackground,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("⚽", fontSize = 35.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Kulamo lama helin",
-                            color = White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Mar kale isku day inaad cusboonaysiiso.",
-                            color = Muted,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
+                Text(
+                    "Kulamo lama helin.",
+                    color = White,
+                    modifier = Modifier.padding(16.dp)
+                )
             }
 
-            // MATCH LIST
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -322,40 +348,31 @@ fun FootballApp() {
                             modifier = Modifier.padding(16.dp)
                         ) {
 
-                            // LEAGUE
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "🏆",
-                                    fontSize = 14.sp
-                                )
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    match.league,
-                                    color = Green,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            Text(
+                                match.league,
+                                color = Green,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
 
                             Spacer(Modifier.height(15.dp))
 
-                            // TEAMS
+                            // LABADA KOOXOOD IYO LOGO-YOODA
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("🏠", fontSize = 23.sp)
-                                    Spacer(Modifier.height(5.dp))
+                                    TeamCrest(match.homeCrest)
+
                                     Text(
                                         match.home,
                                         color = White,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -371,12 +388,12 @@ fun FootballApp() {
                                     modifier = Modifier.weight(1f),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("✈️", fontSize = 23.sp)
-                                    Spacer(Modifier.height(5.dp))
+                                    TeamCrest(match.awayCrest)
+
                                     Text(
                                         match.away,
                                         color = White,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -385,15 +402,16 @@ fun FootballApp() {
                             Spacer(Modifier.height(12.dp))
 
                             Text(
-                                "🕒  ${match.time} UTC",
+                                "Waqtiga: ${match.time} UTC",
                                 color = Muted,
                                 fontSize = 12.sp,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                                modifier = Modifier.align(
+                                    Alignment.CenterHorizontally
+                                )
                             )
 
                             Spacer(Modifier.height(14.dp))
 
-                            // PREDICTION BUTTON
                             Button(
                                 onClick = {
                                     executor.execute {
@@ -418,18 +436,23 @@ fun FootballApp() {
                                                     BTTS  •  ${p.optInt("btts")}%
 
                                                     Correct Score
-                                                    ${p.optString("correctScore")}  •  ${p.optInt("correctScoreProbability")}%
+                                                    ${p.optString("correctScore")} • ${p.optInt("correctScoreProbability")}%
                                                     """.trimIndent()
                                                 }
 
                                             androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
-                                                predictions = predictions + (match.id to prediction)
+                                                predictions =
+                                                    predictions + (
+                                                        match.id to prediction
+                                                    )
                                             }
+
                                         } catch (e: Exception) {
                                             androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
-                                                predictions = predictions + (
-                                                    match.id to "Saadaasha lama helin: ${e.message}"
-                                                )
+                                                predictions =
+                                                    predictions + (
+                                                        match.id to "Saadaasha lama helin: ${e.message}"
+                                                    )
                                             }
                                         }
                                     }
@@ -444,13 +467,12 @@ fun FootballApp() {
                                 )
                             ) {
                                 Text(
-                                    "⚡  SOO SAAR SAADAASHA",
+                                    "SOO SAAR SAADAASHA",
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.sp
                                 )
                             }
 
-                            // PREDICTION RESULT
                             predictions[match.id]?.let { prediction ->
 
                                 Spacer(Modifier.height(14.dp))
@@ -458,13 +480,13 @@ fun FootballApp() {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(14.dp),
-                                    color = Color(0xFF0B1928)
+                                    color = DarkBackground
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(14.dp)
                                     ) {
                                         Text(
-                                            "📊  SAADAASHA ENGINE-KA",
+                                            "SAADAASHA ENGINE-KA",
                                             color = Green,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.ExtraBold
@@ -476,8 +498,7 @@ fun FootballApp() {
                                             prediction,
                                             color = White,
                                             fontSize = 14.sp,
-                                            lineHeight = 25.sp,
-                                            fontWeight = FontWeight.Medium
+                                            lineHeight = 25.sp
                                         )
                                     }
                                 }
@@ -487,9 +508,8 @@ fun FootballApp() {
                 }
             }
 
-            // BOTTOM FOOTER
             Text(
-                "FOOTBALL PREDICTIONS  •  STATISTICAL ANALYSIS",
+                "FOOTBALL PREDICTIONS • STATISTICAL ANALYSIS",
                 color = Muted,
                 fontSize = 10.sp,
                 modifier = Modifier
