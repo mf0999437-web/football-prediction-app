@@ -7,10 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
@@ -26,6 +29,12 @@ private const val API =
     "https://shy-flower-e55f.mf0999437.workers.dev"
 
 private val executor = Executors.newSingleThreadExecutor()
+
+private val DarkBackground = Color(0xFF081321)
+private val CardBackground = Color(0xFF142438)
+private val Green = Color(0xFF20D69B)
+private val White = Color(0xFFFFFFFF)
+private val Muted = Color(0xFF9EADBD)
 
 data class FootballMatch(
     val id: Int,
@@ -146,56 +155,245 @@ fun FootballApp() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF101B2D))
-                .padding(16.dp)
+                .background(DarkBackground)
+                .padding(horizontal = 16.dp)
         ) {
+
+            Spacer(Modifier.height(22.dp))
+
+            // HEADER
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Green,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("⚽", fontSize = 29.sp)
+                    }
+                }
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "FOOTBALL",
+                        color = White,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "PREDICTIONS",
+                        color = Green,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.sp
+                    )
+                }
+
+                Surface(
+                    color = Color(0xFF193D39),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text(
+                        "● LIVE",
+                        color = Green,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        )
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // MATCHES TITLE
             Text(
-                "FOOTBALL PREDICTION",
-                color = Color(0xFF20C997),
-                fontSize = 23.sp
+                "Kulamada Kubadda",
+                color = White,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
 
+            Text(
+                "Kulamada maanta iyo maalmaha soo socda",
+                color = Muted,
+                fontSize = 13.sp
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            // REFRESH BUTTON
             Button(
                 onClick = { refresh() },
-                enabled = !loading
+                enabled = !loading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Green,
+                    contentColor = DarkBackground
+                )
             ) {
-                Text(if (loading) "Xogta waa la soo qaadayaa..." else "Cusboonaysii kulamada")
+                Text(
+                    if (loading) "Xogta waa la soo qaadayaa..."
+                    else "↻  CUSBOONAYSII KULAMADA",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            if (loading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp),
+                    color = Green,
+                    trackColor = CardBackground
+                )
             }
 
             if (error.isNotEmpty()) {
-                Text(error, color = Color.Red)
+                Text(
+                    error,
+                    color = Color(0xFFFF7777),
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
             }
 
             if (!loading && matches.isEmpty() && error.isEmpty()) {
-                Text("Kulamo lama helin.", color = Color.White)
+                Surface(
+                    color = CardBackground,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("⚽", fontSize = 35.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Kulamo lama helin",
+                            color = White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Mar kale isku day inaad cusboonaysiiso.",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
 
-            LazyColumn {
+            // MATCH LIST
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(bottom = 20.dp)
+            ) {
                 items(matches) { match ->
+
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 7.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF1B2A40)
+                            containerColor = CardBackground
                         )
                     ) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(match.league, color = Color(0xFF20C997))
-                            Spacer(Modifier.height(6.dp))
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+
+                            // LEAGUE
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "🏆",
+                                    fontSize = 14.sp
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    match.league,
+                                    color = Green,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Spacer(Modifier.height(15.dp))
+
+                            // TEAMS
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("🏠", fontSize = 23.sp)
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(
+                                        match.home,
+                                        color = White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                Text(
+                                    "VS",
+                                    color = Green,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("✈️", fontSize = 23.sp)
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(
+                                        match.away,
+                                        color = White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.height(12.dp))
 
                             Text(
-                                "${match.home}  VS  ${match.away}",
-                                color = Color.White,
-                                fontSize = 17.sp
+                                "🕒  ${match.time} UTC",
+                                color = Muted,
+                                fontSize = 12.sp,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
                             )
 
-                            Text(match.time, color = Color.LightGray)
+                            Spacer(Modifier.height(14.dp))
 
-                            Spacer(Modifier.height(8.dp))
-
+                            // PREDICTION BUTTON
                             Button(
                                 onClick = {
                                     executor.execute {
@@ -211,15 +409,16 @@ fun FootballApp() {
                                                     val p = data.getJSONObject("predictions")
 
                                                     """
-                                                    1: ${p.optInt("homeWin")}%
-                                                    X: ${p.optInt("draw")}%
-                                                    2: ${p.optInt("awayWin")}%
+                                                    1  •  ${p.optInt("homeWin")}%
+                                                    X  •  ${p.optInt("draw")}%
+                                                    2  •  ${p.optInt("awayWin")}%
 
-                                                    Over 1.5: ${p.optInt("over15")}%
-                                                    Over 2.5: ${p.optInt("over25")}%
-                                                    BTTS: ${p.optInt("btts")}%
+                                                    Over 1.5  •  ${p.optInt("over15")}%
+                                                    Over 2.5  •  ${p.optInt("over25")}%
+                                                    BTTS  •  ${p.optInt("btts")}%
 
-                                                    Correct Score: ${p.optString("correctScore")}
+                                                    Correct Score
+                                                    ${p.optString("correctScore")}  •  ${p.optInt("correctScoreProbability")}%
                                                     """.trimIndent()
                                                 }
 
@@ -234,23 +433,69 @@ fun FootballApp() {
                                             }
                                         }
                                     }
-                                }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Green,
+                                    contentColor = DarkBackground
+                                )
                             ) {
-                                Text("Soo saar saadaasha")
+                                Text(
+                                    "⚡  SOO SAAR SAADAASHA",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.sp
+                                )
                             }
 
-                            predictions[match.id]?.let {
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    it,
-                                    color = Color.White,
-                                    lineHeight = 23.sp
-                                )
+                            // PREDICTION RESULT
+                            predictions[match.id]?.let { prediction ->
+
+                                Spacer(Modifier.height(14.dp))
+
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color(0xFF0B1928)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp)
+                                    ) {
+                                        Text(
+                                            "📊  SAADAASHA ENGINE-KA",
+                                            color = Green,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+
+                                        Spacer(Modifier.height(10.dp))
+
+                                        Text(
+                                            prediction,
+                                            color = White,
+                                            fontSize = 14.sp,
+                                            lineHeight = 25.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+
+            // BOTTOM FOOTER
+            Text(
+                "FOOTBALL PREDICTIONS  •  STATISTICAL ANALYSIS",
+                color = Muted,
+                fontSize = 10.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 10.dp)
+            )
         }
     }
 }
