@@ -79,54 +79,83 @@ fun getData(url: String): JSONObject {
 }
 
 fun loadMatches(): List<FootballMatch> {
-    val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    format.timeZone = TimeZone.getTimeZone("UTC")
+    // Taariikhda iyo saacadda Somaliland (UTC+3).
+    val somalilandZone = TimeZone.getTimeZone("Africa/Mogadishu")
+    val utcZone = TimeZone.getTimeZone("UTC")
 
-    val today = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-    val from = format.format(today.time)
+    val localCalendar = Calendar.getInstance(somalilandZone)
+    val localDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = somalilandZone
+    }
 
-    today.add(Calendar.DAY_OF_MONTH, 2)
-    val to = format.format(today.time)
+    val localFrom = localDateFormat.format(localCalendar.time)
+    val endCalendar = localCalendar.clone() as Calendar
+    endCalendar.add(Calendar.DAY_OF_MONTH, 2)
+    val localTo = localDateFormat.format(endCalendar.time)
 
-    val data = getData(
-        "$API/matches?dateFrom=$from&dateTo=$to"
-    )
+    // Codso UTC range ballaaran, dabadeed ku shaandhee maalmaha Somaliland.
+    val utcCalendar = Calendar.getInstance(utcZone).apply {
+        time = localCalendar.time
+        add(Calendar.DAY_OF_MONTH, -1)
+    }
+    val utcDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = utcZone
+    }
+    val requestFrom = utcDateFormat.format(utcCalendar.time)
 
-    val array = data.optJSONArray("matches")
-        ?: return emptyList()
+    utcCalendar.time = endCalendar.time
+    utcCalendar.add(Calendar.DAY_OF_MONTH, 1)
+    val requestTo = utcDateFormat.format(utcCalendar.time)
 
-    val result = mutableListOf<FootballMatch>()
+    // Worker-ku wuxuu ku daraa 12-ka tartan ee qorshaha Free hal API request.
+    val data = getData("$API/matches?dateFrom=$requestFrom&dateTo=$requestTo")
+    val array = data.optJSONArray("matches") ?: return emptyList()
+
+    val displayFormat = SimpleDateFormat("dd MMM yyyy • HH:mm", Locale.US).apply {
+        timeZone = somalilandZone
+    }
+    val result = mutableListOf<Pair<Long, FootballMatch>>()
 
     for (i in 0 until array.length()) {
         val item = array.getJSONObject(i)
-
         val homeTeam = item.optJSONObject("homeTeam") ?: continue
         val awayTeam = item.optJSONObject("awayTeam") ?: continue
 
         val homeId = homeTeam.optInt("id")
         val awayId = awayTeam.optInt("id")
-
         if (homeId == 0 || awayId == 0) continue
 
-        val competition = item.optJSONObject("competition")
+        val rawUtcDate = item.optString("utcDate")
+        val matchInstant = try {
+            // ISO-8601 UTC date, including optional milliseconds.
+            val isoFormat = SimpleDateFormat(
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                Locale.US
+            ).apply { timeZone = utcZone }
+            isoFormat.parse(rawUtcDate)
+        } catch (_: Exception) {
+            null
+        } ?: continue
 
-        result.add(
-            FootballMatch(
-                id = item.optInt("id"),
-                homeId = homeId,
-                awayId = awayId,
-                home = homeTeam.optString("name"),
-                away = awayTeam.optString("name"),
-                league = competition?.optString("name") ?: "Football",
-                time = item.optString("utcDate")
-                    .take(16).replace("T", " "),
-                homeCrest = homeTeam.optString("crest"),
-                awayCrest = awayTeam.optString("crest")
-            )
+        val localMatchDate = localDateFormat.format(matchInstant)
+        if (localMatchDate < localFrom || localMatchDate > localTo) continue
+
+        val competition = item.optJSONObject("competition")
+        val match = FootballMatch(
+            id = item.optInt("id"),
+            homeId = homeId,
+            awayId = awayId,
+            home = homeTeam.optString("name"),
+            away = awayTeam.optString("name"),
+            league = competition?.optString("name") ?: "Football",
+            time = displayFormat.format(matchInstant),
+            homeCrest = homeTeam.optString("crest"),
+            awayCrest = awayTeam.optString("crest")
         )
+        result.add(Pair(matchInstant.time, match))
     }
 
-    return result
+    return result.sortedBy { it.first }.map { it.second }
 }
 
 // Soo dejinta logo-ga kooxda
@@ -402,7 +431,7 @@ fun FootballApp() {
                             Spacer(Modifier.height(12.dp))
 
                             Text(
-                                "Waqtiga: ${match.time} UTC",
+                                "Waqtiga Somaliland: ${match.time}",
                                 color = Muted,
                                 fontSize = 12.sp,
                                 modifier = Modifier.align(
