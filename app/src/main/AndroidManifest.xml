@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/Theme.FootballPredictions"
         android:label="Football Predictions"
         android:allowBackup="false"
         android:supportsRtl="true">
