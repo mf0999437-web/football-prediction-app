@@ -1,0 +1,73 @@
+package com.example.footballprediction
+
+data class Strings(
+    val home: String, val matches: String, val predictions: String, val analysis: String, val settings: String,
+    val tagline: String, val today: String, val upcoming: String, val finished: String, val live: String, val all: String,
+    val postponed: String, val suspended: String, val cancelled: String, val unknown: String,
+    val refresh: String, val loading: String, val loadError: String, val retry: String,
+    val noMatches: String, val noResults: String, val search: String, val seeAll: String, val matchCount: String,
+    val getPrediction: String, val viewPrediction: String, val calculating: String, val recalculate: String,
+    val predictionError: String, val notEnoughData: String, val chooseMatch: String, val back: String,
+    val result: String, val homeWin: String, val draw: String, val awayWin: String, val goalMarkets: String,
+    val over15: String, val over25: String, val btts: String, val correctScore: String,
+    val confidence: String, val disclaimer: String, val expectedGoals: String,
+    val openAnalysis: String, val recentForm: String, val wins: String, val draws: String, val losses: String,
+    val attack: String, val defence: String, val scored: String, val conceded: String,
+    val homeTeam: String, val awayTeam: String, val noStats: String,
+    val language: String, val about: String, val aboutText: String, val timeZone: String, val timeZoneValue: String,
+    val kickoffTime: String
+)
+
+val SomaliStrings = Strings(
+    home = "Hoyga", matches = "Kulamada", predictions = "Saadaasha", analysis = "Falanqayn", settings = "Dejinta",
+    tagline = "Falanqaynta iyo saadaasha kubadda", today = "Maanta", upcoming = "Soo socda",
+    finished = "Dhammaaday", live = "Toos", all = "Dhammaan",
+    postponed = "Dib loo dhigay", suspended = "La hakiyay", cancelled = "La joojiyay", unknown = "Lama oga",
+    refresh = "Cusboonaysii", loading = "Xogta waa la soo qaadayaa...", loadError = "Xogta lama soo qaadi karin",
+    retry = "Isku day mar kale", noMatches = "Kulamo lama helin.", noResults = "Wax natiijo ah lama helin.",
+    search = "Raadi koox ama horyaal...", seeAll = "Arag dhammaan", matchCount = "kulan",
+    getPrediction = "Soo saar saadaasha", viewPrediction = "Arag saadaasha",
+    calculating = "Saadaasha waa la xisaabinayaa...", recalculate = "Mar kale soo saar",
+    predictionError = "Saadaasha lama helin", notEnoughData = "Xog ku filan weli lama hayo.",
+    chooseMatch = "Dooro kulan", back = "Dib u noqo",
+    result = "Natiijada kulanka", homeWin = "Guriga", draw = "Barbaro", awayWin = "Martida",
+    goalMarkets = "Goolasha", over15 = "In ka badan 1.5 gool", over25 = "In ka badan 2.5 gool",
+    btts = "Labada kooxood oo gool dhaliya", correctScore = "Natiijada saxda ah",
+    confidence = "Heerka kalsoonida (qiyaas)",
+    disclaimer = "Ogow: Confidence-ku waa qiyaas uu model-ku sameeyo, mana aha dammaanad saxnaan.",
+    expectedGoals = "Goolasha la filayo", openAnalysis = "Arag falanqaynta kooxaha",
+    recentForm = "Form-ka kooxaha", wins = "Guul", draws = "Barbaro", losses = "Guuldarro",
+    attack = "Weerarka", defence = "Difaaca", scored = "Celceliska goolasha la dhaliyey",
+    conceded = "Celceliska goolasha laga dhaliyey", homeTeam = "Guriga", awayTeam = "Martida",
+    noStats = "Tirakoob lama hayo.",
+    language = "Luqadda", about = "Ku saabsan",
+    aboutText = "Saadaashu waa qiyaaso tirakoob ah. Ma jiro natiijo la dammaanad qaadi karo.",
+    timeZone = "Aagga waqtiga", timeZoneValue = "Somaliland (UTC+3)", kickoffTime = "Waqtiga Somaliland"
+)
+
+val EnglishStrings = Strings(
+    home = "Home", matches = "Matches", predictions = "Predictions", analysis = "Analysis", settings = "Settings",
+    tagline = "Football analytics and predictions", today = "Today", upcoming = "Upcoming",
+    finished = "Finished", live = "Live", all = "All",
+    postponed = "Postponed", suspended = "Suspended", cancelled = "Cancelled", unknown = "Status unknown",
+    refresh = "Refresh", loading = "Loading matches...", loadError = "Could not load matches",
+    retry = "Try again", noMatches = "No matches found.", noResults = "No results for your search.",
+    search = "Search team or league...", seeAll = "See all", matchCount = "matches",
+    getPrediction = "Get prediction", viewPrediction = "View prediction",
+    calculating = "Calculating prediction...", recalculate = "Request again",
+    predictionError = "Could not get the prediction", notEnoughData = "Not enough data yet.",
+    chooseMatch = "Choose a match", back = "Back",
+    result = "Match result", homeWin = "Home win", draw = "Draw", awayWin = "Away win",
+    goalMarkets = "Goals", over15 = "Over 1.5 goals", over25 = "Over 2.5 goals",
+    btts = "Both teams to score", correctScore = "Correct score",
+    confidence = "Confidence (estimate)",
+    disclaimer = "Confidence is the model's estimate, not a guarantee of accuracy.",
+    expectedGoals = "Expected goals", openAnalysis = "View team analysis",
+    recentForm = "Recent form", wins = "Won", draws = "Drawn", losses = "Lost",
+    attack = "Attack", defence = "Defence", scored = "Average goals scored",
+    conceded = "Average goals conceded", homeTeam = "Home", awayTeam = "Away",
+    noStats = "No statistics available.",
+    language = "Language", about = "About",
+    aboutText = "Predictions are statistical estimates. No result is ever guaranteed.",
+    timeZone = "Time zone", timeZoneValue = "Somaliland (UTC+3)", kickoffTime = "Somaliland time"
+)
